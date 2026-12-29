@@ -5,6 +5,7 @@ import healthRoutes from "./routes/health.routes.js";
 import { notFoundHandler } from "./middleware/not-found.middleware.js";
 import { errorHandler } from "./middleware/error.middleware.js";
 import authRoutes from "./routes/auth.routes.js";
+import executionRoutes from "./routes/execution.routes.js";
 
 const app = express();
 
@@ -21,6 +22,7 @@ app.get("/", (req, res) => {
 
 app.use("/api/health", healthRoutes);
 app.use("/api/auth", authRoutes);
+app.use("/api/execute", executionRoutes);
 
 app.use(notFoundHandler);
 app.use(errorHandler);

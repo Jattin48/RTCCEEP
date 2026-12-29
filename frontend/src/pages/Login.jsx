@@ -104,9 +104,9 @@ export default function Login() {
             Remember me
           </label>
 
-          <span className="auth-muted">
-            Forgot password? Backend setup pending
-          </span>
+          <Link to="/forgot-password" className="auth-muted">
+              Forgot password?
+          </Link>
         </div>
 
         <button
