@@ -1,13 +1,11 @@
-
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Editor from "@monaco-editor/react";
 import {
   ArrowLeft,
   Play,
   Save,
   Settings2,
-  Code2,
-  ChevronDown
+  Code2
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import "./CodeEditor.css";
@@ -118,6 +116,112 @@ export default function CodeEditor() {
     "Your program output will appear here."
   );
   const [activeTab, setActiveTab] = useState("output");
+  const [isRunning, setIsRunning] = useState(false);
+  const [customInput, setCustomInput] = useState("");
+  const [problems, setProblems] = useState([]);
+  const [executionStatus, setExecutionStatus] = useState("idle");
+  const [isSaving, setIsSaving] = useState(false);
+
+  // Saved Files States
+  const [savedFiles, setSavedFiles] = useState([]);
+  const [isFilesLoading, setIsFilesLoading] = useState(false);
+  const [selectedFileId, setSelectedFileId] = useState(null);
+
+  // Workspace States
+  const [workspaceId, setWorkspaceId] = useState(null);
+  const [isWorkspaceLoading, setIsWorkspaceLoading] = useState(true);
+
+
+  // =========================================
+  // FETCH USER WORKSPACE
+  // =========================================
+
+  useEffect(() => {
+    async function fetchWorkspace() {
+      try {
+        const token = localStorage.getItem("shnoor_token");
+
+        if (!token) {
+          throw new Error("Authentication required. Please login again.");
+        }
+
+        const API_URL =
+          import.meta.env.VITE_API_URL || "http://localhost:5000/api";
+
+        const response = await fetch(`${API_URL}/workspaces`, {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${token}`
+          }
+        });
+
+        const result = await response.json();
+
+        if (!response.ok) {
+          throw new Error(result.message || "Unable to fetch workspace.");
+        }
+
+        setWorkspaceId(result.workspace.id);
+
+      } catch (error) {
+        console.error("Workspace loading error:", error);
+        setOutput(`Workspace Error:\n${error.message}`);
+      } finally {
+        setIsWorkspaceLoading(false);
+      }
+    }
+
+    fetchWorkspace();
+  }, []);
+
+
+  // =========================================
+  // FETCH SAVED WORKSPACE FILES
+  // =========================================
+
+  useEffect(() => {
+    if (!workspaceId) return;
+
+    async function fetchSavedFiles() {
+      try {
+        setIsFilesLoading(true);
+
+        const token = localStorage.getItem("shnoor_token");
+
+        const API_URL =
+          import.meta.env.VITE_API_URL || "http://localhost:5000/api";
+
+        const response = await fetch(
+          `${API_URL}/files/workspace/${workspaceId}`,
+          {
+            method: "GET",
+            headers: {
+              Authorization: `Bearer ${token}`
+            }
+          }
+        );
+
+        const result = await response.json();
+
+        if (!response.ok) {
+          throw new Error(
+            result.message || "Unable to fetch saved files."
+          );
+        }
+
+        setSavedFiles(result.files || []);
+
+      } catch (error) {
+        console.error("Saved files loading error:", error);
+        setOutput(`Files Error:\n${error.message}`);
+      } finally {
+        setIsFilesLoading(false);
+      }
+    }
+
+    fetchSavedFiles();
+  }, [workspaceId]);
+
 
   // =========================================
   // LANGUAGE CHANGE
@@ -126,17 +230,194 @@ export default function CodeEditor() {
   function handleLanguageChange(value) {
     setLanguage(value);
     setCode(STARTER_CODE[value] || "");
+    setOutput("Ready to execute your code.");
   }
 
   // =========================================
-  // RUN CODE
+  // SAVE CODE TO DATABASE
   // =========================================
 
-  function handleRun() {
+  const handleSave = async () => {
+    if (isSaving) return;
+
+    if (isWorkspaceLoading || !workspaceId) {
+      setOutput("Workspace is not ready. Please wait and try again.");
+      setActiveTab("output");
+      return;
+    }
+
+    try {
+      setIsSaving(true);
+
+      const token = localStorage.getItem("shnoor_token");
+
+      if (!token) {
+        throw new Error("Authentication required. Please login again.");
+      }
+
+      const API_URL =
+        import.meta.env.VITE_API_URL || "http://localhost:5000/api";
+
+      const extensions = {
+        javascript: "js",
+        typescript: "ts",
+        python: "py",
+        java: "java",
+        cpp: "cpp",
+        c: "c",
+        html: "html",
+        css: "css",
+        json: "json"
+      };
+
+      const extension = extensions[language] || language;
+      const fileName = `main.${extension}`;
+
+      const response = await fetch(`${API_URL}/files`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`
+        },
+        body: JSON.stringify({
+          workspaceId,
+          name: fileName,
+          filePath: fileName,
+          language,
+          content: code
+        })
+      });
+
+      const result = await response.json();
+
+      if (!response.ok) {
+        throw new Error(result.message || "Unable to save file.");
+      }
+
+      setOutput(
+        `File saved successfully!\n\nFile: ${result.file.name}\nVersion: ${result.version}`
+      );
+
+      setActiveTab("output");
+
+    } catch (error) {
+      console.error("Save error:", error);
+      setOutput(`Save Error:\n${error.message}`);
+      setActiveTab("output");
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  // =========================================
+  // RUN CODE - BACKEND API INTEGRATION
+  // =========================================
+
+
+  async function handleRun() {
+    console.log("CUSTOM INPUT:", JSON.stringify(customInput));
+    if (isRunning) return;
+    setProblems([]);
+
+    // Backend currently supports only JavaScript and Python.
+    if (!["javascript", "python"].includes(language)) {
+      setActiveTab("output");
+      setOutput(
+        `Execution for ${language} is not supported yet.\nCurrently supported: JavaScript and Python.`
+      );
+      return;
+    }
+
+    const token = localStorage.getItem("shnoor_token");
+
+    if (!token) {
+      setActiveTab("output");
+      setOutput("Authentication required. Please login again.");
+      return;
+    }
+
+    setIsRunning(true);
+    setExecutionStatus("running");
     setActiveTab("output");
-    setOutput(
-      "Code execution engine will be connected in the next step."
-    );
+    setOutput("Running your code...\nPlease wait.");
+
+    try {
+      const API_URL =
+        import.meta.env.VITE_API_URL || "http://localhost:5000/api";
+
+      const response = await fetch(`${API_URL}/execute`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`
+        },
+        body: JSON.stringify({
+          language,
+          code,
+          input: customInput
+        })
+      });
+
+      const result = await response.json();
+
+      if (!response.ok) {
+        throw new Error(
+          result.message || "Code execution request failed."
+        );
+      }
+
+      const execution = result.data;
+      setExecutionStatus(
+        execution.success && execution.exitCode === 0
+          ? "success"
+          : "failed"
+      );
+
+      setProblems(
+        execution.error
+          ? execution.error.trim().split("\n")
+          : []
+      );
+
+      if (!execution) {
+        throw new Error("Invalid response received from execution server.");
+      }
+
+      let formattedOutput = "";
+
+      if (execution.output) {
+        formattedOutput += execution.output;
+      }
+
+      if (execution.error) {
+        formattedOutput +=
+          (formattedOutput ? "\n" : "") +
+          "Errors:\n" +
+          execution.error;
+      }
+
+      if (!formattedOutput) {
+        formattedOutput = execution.success
+          ? "Code executed successfully. No output."
+          : "Code execution failed.";
+      }
+
+      formattedOutput +=
+        `\n\nExit Code: ${execution.exitCode}`;
+
+      setOutput(formattedOutput);
+
+    } catch (error) {
+      console.error("Code execution error:", error);
+      setProblems([error.message || "Something went wrong."]);
+      setExecutionStatus("failed");
+      setOutput(
+        `Execution Error:\n${error.message || "Something went wrong."}`
+      );
+
+    } finally {
+      setIsRunning(false);
+    }
   }
 
   // =========================================
@@ -177,22 +458,23 @@ export default function CodeEditor() {
 
         <div className="editor-header-right">
 
+    
           <button
             className="editor-save-button"
-            onClick={() =>
-              setOutput("Save functionality will be connected next.")
-            }
+            onClick={handleSave}
+            disabled={isSaving || isWorkspaceLoading}
           >
             <Save size={16} />
-            Save
+            {isSaving ? "Saving..." : "Save"}
           </button>
 
           <button
             className="editor-run-button"
             onClick={handleRun}
+            disabled={isRunning}
           >
             <Play size={15} fill="currentColor" />
-            Run Code
+            {isRunning ? "Running..." : "Run Code"}
           </button>
 
         </div>
@@ -231,6 +513,7 @@ export default function CodeEditor() {
         </div>
 
         <div className="editor-toolbar-right">
+
           <span className="editor-file">
             <Code2 size={15} />
             main.{language === "javascript"
@@ -239,6 +522,7 @@ export default function CodeEditor() {
                 ? "ts"
                 : language}
           </span>
+
         </div>
 
       </div>
@@ -249,17 +533,70 @@ export default function CodeEditor() {
 
         <div className="editor-main">
 
-          <aside className="editor-sidebar">
+          
+<aside className="editor-sidebar">
 
-            <button className="active" title="Code Editor">
-              <Code2 size={20} />
-            </button>
+  <div className="editor-sidebar-icons">
 
-            <button title="Settings">
-              <Settings2 size={20} />
-            </button>
+    <button className="active" title="Code Editor">
+      <Code2 size={20} />
+    </button>
 
-          </aside>
+    <button title="Settings">
+      <Settings2 size={20} />
+    </button>
+
+  </div>
+
+  <div className="editor-file-explorer">
+
+    <div className="file-explorer-header">
+      <span>EXPLORER</span>
+      <span>FILES</span>
+    </div>
+
+    <div className="file-explorer-list">
+
+      {isFilesLoading && (
+        <p className="file-explorer-message">
+          Loading files...
+        </p>
+      )}
+
+      {!isFilesLoading && savedFiles.length === 0 && (
+        <p className="file-explorer-message">
+          No saved files yet.
+        </p>
+      )}
+
+      {savedFiles.map((file) => (
+        <button
+          key={file.id}
+          className={`file-explorer-item ${
+            selectedFileId === file.id ? "active" : ""
+          }`}
+          onClick={() => {
+            setSelectedFileId(file.id);
+            setLanguage(file.language);
+            setCode(file.content);
+            setOutput(`Opened file: ${file.name}`);
+            setActiveTab("output");
+            setExecutionStatus("idle");
+            setProblems([]);
+          }}
+          title={file.file_path}
+        >
+          <Code2 size={15} />
+          <span>{file.name}</span>
+        </button>
+      ))}
+
+    </div>
+
+  </div>
+
+</aside>
+
 
           <section className="editor-content">
 
@@ -309,13 +646,23 @@ export default function CodeEditor() {
 
         </div>
 
-        {/* Output Panel */}
 
-        <section className="editor-output-panel">
+        {/* Bottom Console Panel */}
 
-          <div className="editor-output-header">
+        <section className="editor-console-panel">
 
-            <div className="editor-output-tabs">
+          {/* Console Header */}
+
+          <div className="editor-console-header">
+
+            <div className="editor-console-tabs">
+
+              <button
+                className={activeTab === "input" ? "active" : ""}
+                onClick={() => setActiveTab("input")}
+              >
+                Input
+              </button>
 
               <button
                 className={activeTab === "output" ? "active" : ""}
@@ -333,26 +680,63 @@ export default function CodeEditor() {
 
             </div>
 
+            <div className={`execution-status ${executionStatus}`}>
+              <span className="execution-status-dot"></span>
+
+              {executionStatus === "running" && "Running"}
+              {executionStatus === "success" && "Success"}
+              {executionStatus === "failed" && "Failed"}
+              {executionStatus === "idle" && "Ready"}
+            </div>
+
+
             <button
               className="editor-icon-button"
-              onClick={() => setOutput("Console cleared.")}
+              onClick={() => {
+                if (activeTab === "input") {
+                  setCustomInput("");
+                } else if (activeTab === "output") {
+                  setOutput("Console cleared.");
+                }
+              }}
             >
               Clear
             </button>
 
           </div>
 
-          <div className="editor-output-content">
+          {/* Console Content */}
 
-            {activeTab === "output" ? (
-              <pre>{output}</pre>
-            ) : (
-              <p>No problems detected.</p>
+          <div className="editor-console-content">
+
+            {activeTab === "input" && (
+              <textarea
+                className="editor-console-input"
+                value={customInput}
+                onChange={(e) => setCustomInput(e.target.value)}
+                placeholder="Enter custom input (STDIN) here..."
+                spellCheck={false}
+              />
             )}
+
+            {activeTab === "output" && (
+              <pre>{output}</pre>
+            )}
+
+            
+            {activeTab === "problems" && (
+              <pre className={problems.length > 0 ? "console-error" : "console-success"}>
+                {problems.length > 0
+                  ? problems.join("\n")
+                  : "No problems detected."}
+              </pre>
+            )}
+
 
           </div>
 
         </section>
+
 
       </main>
 

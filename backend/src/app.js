@@ -6,7 +6,8 @@ import { notFoundHandler } from "./middleware/not-found.middleware.js";
 import { errorHandler } from "./middleware/error.middleware.js";
 import authRoutes from "./routes/auth.routes.js";
 import executionRoutes from "./routes/execution.routes.js";
-
+import workspaceRoutes from "./routes/workspace.routes.js";
+import fileRoutes from "./routes/file.routes.js";
 const app = express();
 
 app.use(cors({ origin: env.clientUrl }));
@@ -23,6 +24,8 @@ app.get("/", (req, res) => {
 app.use("/api/health", healthRoutes);
 app.use("/api/auth", authRoutes);
 app.use("/api/execute", executionRoutes);
+app.use("/api/workspaces", workspaceRoutes);
+app.use("/api/files", fileRoutes);
 
 app.use(notFoundHandler);
 app.use(errorHandler);

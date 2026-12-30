@@ -4,8 +4,9 @@
    ========================================= */
 
 .code-editor-page {
-  min-height: 100vh;
+  width: 100%;
   height: 100vh;
+  min-height: 100vh;
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -14,7 +15,9 @@
   font-family: Inter, sans-serif;
 }
 
-/* Header */
+/* =========================================
+   HEADER
+   ========================================= */
 
 .editor-header {
   height: 64px;
@@ -39,11 +42,11 @@
   display: flex;
   align-items: center;
   justify-content: center;
+  padding: 9px;
   background: transparent;
   border: 1px solid #30394b;
-  color: #aeb8ca;
   border-radius: 8px;
-  padding: 9px;
+  color: #aeb8ca;
   cursor: pointer;
   transition: 0.2s ease;
 }
@@ -83,7 +86,9 @@
   font-size: 11px;
 }
 
-/* Toolbar */
+/* =========================================
+   TOOLBAR
+   ========================================= */
 
 .editor-toolbar {
   min-height: 52px;
@@ -118,6 +123,18 @@
   border-color: #3b82f6;
 }
 
+.editor-file {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #aeb8ca;
+  font-size: 12px;
+}
+
+/* =========================================
+   ACTION BUTTONS
+   ========================================= */
+
 .editor-run-button,
 .editor-save-button {
   display: flex;
@@ -138,8 +155,13 @@
   color: #fff;
 }
 
-.editor-run-button:hover {
+.editor-run-button:hover:not(:disabled) {
   background: #1d4ed8;
+}
+
+.editor-run-button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
 }
 
 .editor-save-button {
@@ -152,7 +174,9 @@
   background: #2b374b;
 }
 
-/* Main Workspace */
+/* =========================================
+   MAIN WORKSPACE
+   ========================================= */
 
 .editor-workspace {
   flex: 1;
@@ -170,34 +194,155 @@
   background: #0b0f19;
 }
 
+/* Sidebar */
+
+
+/* =========================================
+   FILE EXPLORER SIDEBAR
+   ========================================= */
+
 .editor-sidebar {
-  width: 52px;
-  flex-shrink: 0;
+  width: 230px;
+  min-width: 230px;
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: 18px;
-  padding-top: 18px;
   background: #111827;
   border-right: 1px solid #252d3d;
+  overflow: hidden;
+  flex-shrink: 0;
 }
 
-.editor-sidebar button {
+/* Sidebar Icons */
+
+.editor-sidebar-icons {
+  height: 48px;
+  min-height: 48px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 12px;
+  border-bottom: 1px solid #252d3d;
+}
+
+.editor-sidebar-icons button {
+  width: 34px;
+  height: 34px;
   display: grid;
   place-items: center;
-  padding: 9px;
   background: transparent;
   color: #8490a5;
   border: none;
   border-radius: 7px;
   cursor: pointer;
+  transition: 0.2s ease;
 }
 
-.editor-sidebar button:hover,
-.editor-sidebar button.active {
+.editor-sidebar-icons button:hover,
+.editor-sidebar-icons button.active {
   color: #60a5fa;
   background: #202a3b;
 }
+
+/* Explorer Container */
+
+.editor-file-explorer {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+/* Explorer Header */
+
+.file-explorer-header {
+  height: 38px;
+  min-height: 38px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 14px;
+  color: #8490a5;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  border-bottom: 1px solid #252d3d;
+}
+
+/* Files List */
+
+.file-explorer-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 10px 7px;
+}
+
+.file-explorer-message {
+  padding: 12px 8px;
+  color: #64748b;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+/* Individual File */
+
+.file-explorer-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 9px 10px;
+  margin-bottom: 3px;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  color: #aeb8ca;
+  font-size: 12px;
+  text-align: left;
+  cursor: pointer;
+  transition: 0.2s ease;
+}
+
+.file-explorer-item span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.file-explorer-item svg {
+  flex-shrink: 0;
+  color: #60a5fa;
+}
+
+.file-explorer-item:hover {
+  background: #202a3b;
+  color: #fff;
+}
+
+.file-explorer-item.active {
+  background: #1e3a5f;
+  border-color: #284d75;
+  color: #93c5fd;
+}
+
+/* Sidebar Scrollbar */
+
+.file-explorer-list::-webkit-scrollbar {
+  width: 5px;
+}
+
+.file-explorer-list::-webkit-scrollbar-thumb {
+  background: #344056;
+  border-radius: 10px;
+}
+
+.file-explorer-list::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+
+/* Editor Content */
 
 .editor-content {
   flex: 1;
@@ -239,67 +384,115 @@
   overflow: hidden;
 }
 
-/* Output Panel */
+/* =========================================
+   BOTTOM CONSOLE PANEL
+   ========================================= */
 
-.editor-output-panel {
-  height: 210px;
+.editor-console-panel {
+  height: 190px;
   min-height: 150px;
   display: flex;
   flex-direction: column;
+  flex-shrink: 0;
   background: #111827;
   border-top: 1px solid #30394b;
 }
 
-.editor-output-header {
+/* Console Header */
+
+.editor-console-header {
   height: 42px;
   min-height: 42px;
   display: flex;
   align-items: center;
   justify-content: space-between;
   padding: 0 18px;
+  background: #111827;
   border-bottom: 1px solid #252d3d;
 }
 
-.editor-output-tabs {
+.editor-console-tabs {
+  height: 100%;
   display: flex;
   align-items: center;
   gap: 22px;
-  height: 100%;
 }
 
-.editor-output-tabs button {
+.editor-console-tabs button {
+  position: relative;
   height: 100%;
+  padding: 0 2px;
   background: transparent;
   border: none;
   border-bottom: 2px solid transparent;
   color: #8490a5;
   font-size: 12px;
+  font-weight: 500;
   cursor: pointer;
+  transition: 0.2s ease;
 }
 
-.editor-output-tabs button.active {
-  color: #e5e7eb;
+.editor-console-tabs button:hover {
+  color: #dbe4f2;
+}
+
+.editor-console-tabs button.active {
+  color: #60a5fa;
   border-bottom-color: #3b82f6;
 }
 
-.editor-output-content {
+/* Console Content */
+
+.editor-console-content {
   flex: 1;
+  min-height: 0;
   overflow: auto;
-  padding: 14px 18px;
+  padding: 12px 18px;
   color: #aeb8ca;
   font-family: Consolas, monospace;
   font-size: 12px;
   line-height: 1.7;
-  white-space: pre-wrap;
 }
 
-.editor-output-content pre {
+.editor-console-content pre {
   margin: 0;
   font: inherit;
   white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 
-/* Status Bar */
+.editor-console-content p {
+  margin: 0;
+}
+
+/* Input Console */
+
+.editor-console-input {
+  width: 100%;
+  height: 100%;
+  min-height: 100px;
+  resize: none;
+  outline: none;
+  border: none;
+  background: transparent;
+  color: #dbe4f2;
+  font-family: Consolas, monospace;
+  font-size: 13px;
+  line-height: 1.7;
+  caret-color: #60a5fa;
+}
+
+.editor-console-input::placeholder {
+  color: #64748b;
+}
+
+.editor-console-input:focus {
+  outline: none;
+}
+
+/* =========================================
+   STATUS BAR
+   ========================================= */
 
 .editor-status-bar {
   height: 26px;
@@ -320,11 +513,28 @@
   gap: 15px;
 }
 
-/* Responsive */
+/* =========================================
+   RESPONSIVE DESIGN
+   ========================================= */
 
 @media (max-width: 700px) {
+
+  .editor-sidebar {
+    width: 190px;
+    min-width: 190px;
+  }
+
+  .file-explorer-header {
+    padding: 0 10px;
+  }
+
   .editor-header {
     padding: 0 12px;
+  }
+
+  .editor-header-left,
+  .editor-header-right {
+    gap: 8px;
   }
 
   .editor-toolbar {
@@ -341,7 +551,122 @@
     min-width: 105px;
   }
 
-  .editor-output-panel {
+  .editor-console-panel {
     height: 170px;
+    min-height: 140px;
+  }
+
+  .editor-console-header {
+    padding: 0 12px;
+  }
+
+  .editor-console-content {
+    padding: 10px 12px;
+  }
+
+  .editor-console-tabs {
+    gap: 16px;
+  }
+}
+
+@media (max-width: 420px) {
+  .editor-brand span {
+    display: none;
+  }
+
+  .editor-brand h2 {
+    font-size: 14px;
+  }
+
+  .editor-save-button {
+    padding: 8px;
+    font-size: 0;
+  }
+
+  .editor-run-button {
+    padding: 8px 10px;
+    font-size: 12px;
+  }
+
+  .editor-sidebar {
+    width: 145px;
+    min-width: 145px;
+  }
+
+  .file-explorer-item {
+    padding: 8px 6px;
+    gap: 6px;
+    font-size: 11px;
+  }
+
+}
+
+/* =========================================
+   CONSOLE STATUS COLORS
+   ========================================= */
+
+.console-error {
+  margin: 0;
+  color: #f87171;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.console-success {
+  margin: 0;
+  color: #4ade80;
+  white-space: pre-wrap;
+}
+
+/* =========================================
+   EXECUTION STATUS INDICATOR
+   ========================================= */
+
+.execution-status {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-left: auto;
+  margin-right: 18px;
+  font-size: 11px;
+  font-weight: 600;
+  color: #8490a5;
+}
+
+.execution-status-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #64748b;
+}
+
+.execution-status.running {
+  color: #60a5fa;
+}
+
+.execution-status.running .execution-status-dot {
+  background: #3b82f6;
+  animation: statusPulse 1s infinite;
+}
+
+.execution-status.success {
+  color: #4ade80;
+}
+
+.execution-status.success .execution-status-dot {
+  background: #22c55e;
+}
+
+.execution-status.failed {
+  color: #f87171;
+}
+
+.execution-status.failed .execution-status-dot {
+  background: #ef4444;
+}
+
+@keyframes statusPulse {
+  50% {
+    opacity: 0.3;
   }
 }
