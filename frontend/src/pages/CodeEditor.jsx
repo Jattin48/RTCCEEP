@@ -5,7 +5,9 @@ import {
   Play,
   Save,
   Settings2,
-  Code2
+  Code2,
+  Search,
+  X
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import "./CodeEditor.css";
@@ -127,9 +129,21 @@ export default function CodeEditor() {
   const [isFilesLoading, setIsFilesLoading] = useState(false);
   const [selectedFileId, setSelectedFileId] = useState(null);
 
+  // File Search States
+  const [isSearchOpen, setIsSearchOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
+
   // Workspace States
   const [workspaceId, setWorkspaceId] = useState(null);
   const [isWorkspaceLoading, setIsWorkspaceLoading] = useState(true);
+
+  // =========================================
+  // FILTER SAVED FILES
+  // =========================================
+
+  const filteredFiles = savedFiles.filter((file) =>
+    file.name.toLowerCase().includes(searchQuery.toLowerCase())
+  );
 
 
   // =========================================
@@ -551,9 +565,55 @@ export default function CodeEditor() {
   <div className="editor-file-explorer">
 
     <div className="file-explorer-header">
-      <span>EXPLORER</span>
-      <span>FILES</span>
-    </div>
+
+  <span>EXPLORER</span>
+
+  <div className="file-explorer-actions">
+
+    <span>FILES</span>
+
+    <button
+      className={`file-search-toggle ${isSearchOpen ? "active" : ""}`}
+      onClick={() => {
+        setIsSearchOpen(!isSearchOpen);
+        setSearchQuery("");
+      }}
+      title="Search files"
+      aria-label="Toggle file search"
+    >
+      <Search size={15} />
+    </button>
+
+  </div>
+
+</div>
+
+{/* Expandable File Search */}
+
+<div className={`file-search-container ${isSearchOpen ? "open" : ""}`}>
+
+  <Search size={15} />
+
+  <input
+    type="text"
+    value={searchQuery}
+    onChange={(e) => setSearchQuery(e.target.value)}
+    placeholder="Search files..."
+    aria-label="Search saved files"
+  />
+
+  <button
+    onClick={() => {
+      setSearchQuery("");
+      setIsSearchOpen(false);
+    }}
+    title="Close search"
+    aria-label="Close search"
+  >
+    <X size={14} />
+  </button>
+
+</div>
 
     <div className="file-explorer-list">
 
@@ -564,12 +624,18 @@ export default function CodeEditor() {
       )}
 
       {!isFilesLoading && savedFiles.length === 0 && (
-        <p className="file-explorer-message">
-          No saved files yet.
-        </p>
-      )}
+  <p className="file-explorer-message">
+    No saved files yet.
+  </p>
+)}
 
-      {savedFiles.map((file) => (
+{!isFilesLoading && savedFiles.length > 0 && filteredFiles.length === 0 && (
+  <p className="file-explorer-message">
+    No matching files found.
+  </p>
+)}
+
+{filteredFiles.map((file) => (
         <button
           key={file.id}
           className={`file-explorer-item ${

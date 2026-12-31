@@ -1,4 +1,10 @@
-
+import Avatar from "./Components/common/Avatar.jsx";
+import StatCard from "./Components/dashboard/StatCard.jsx";
+import WelcomeSection from "./Components/dashboard/WelcomeSection.jsx";
+import StatsGrid from "./Components/dashboard/StatsGrid.jsx";
+import QuickStart from "./Components/dashboard/QuickStart.jsx";
+import RecentProjects from "./Components/dashboard/RecentProjects.jsx";
+import TeamActivity from "./Components/dashboard/TeamActivity.jsx";
 import { useMemo, useState } from "react";
 import { useAuth } from "./auth/AuthContext.jsx";
 import { useNavigate } from "react-router-dom";
@@ -70,19 +76,6 @@ function getInitials(name = "") {
       .join("") || "U"
   );
 }
-
-// =====================================================
-// REUSABLE AVATAR COMPONENT
-// =====================================================
-
-function Avatar({ label, color = "violet", small = false }) {
-  return (
-    <span className={`avatar ${color} ${small ? "avatar-small" : ""}`}>
-      {label}
-    </span>
-  );
-}
-
 // =====================================================
 // MAIN DASHBOARD COMPONENT
 // =====================================================
@@ -106,6 +99,8 @@ function App() {
   );
 
   const [query, setQuery] = useState("");
+  const [isSearchOpen, setIsSearchOpen] = useState(false);
+
 
   const [showCreate, setShowCreate] = useState(false);
   const [showNotifications, setShowNotifications] = useState(false);
@@ -465,366 +460,39 @@ function App() {
         <div className="content">
           {/* Welcome Section */}
 
-          <section className="welcome-row">
-            <div>
-              <div className="eyebrow">
-                <span className="live-dot" />
-                YOUR WORKSPACE AT A GLANCE
-              </div>
+          <WelcomeSection
+            userName={user?.name?.split(" ")[0]}
+            onCreateProject={() => setShowCreate(true)}
+          />
 
-              <h1>
-                Welcome back, {user?.name?.split(" ")[0] || "there"}
-                <span> ✦</span>
-              </h1>
-
-              <p>
-                Here's what's happening with your projects today.
-              </p>
-            </div>
-
-            <button
-              className="primary-btn"
-              onClick={() => setShowCreate(true)}
-            >
-              <Plus size={17} />
-              Create project
-            </button>
-          </section>
-
-          {/* ========================================= */}
-          {/* STATISTICS */}
-          {/* ========================================= */}
-
-          <section className="stats-grid">
-            <StatCard
-              icon={<FolderKanban size={18} />}
-              label="Total projects"
-              value={String(projects.length)}
-              change="In your workspace"
-              trend="neutral"
-              tint="purple"
-            />
-
-            <StatCard
-              icon={<Activity size={18} />}
-              label="Active projects"
-              value={String(
-                projects.filter(
-                  (project) =>
-                    !["Completed", "Archived"].includes(project.status)
-                ).length
-              )}
-              change="Currently in progress"
-              trend="neutral"
-              tint="blue"
-            />
-
-            <StatCard
-              icon={<Users size={18} />}
-              label="Team members"
-              value={String(
-                new Set(
-                  projects.flatMap((project) => project.members || [])
-                ).size
-              )}
-              change="Across your projects"
-              trend="neutral"
-              tint="green"
-            />
-
-            <StatCard
-              icon={<Zap size={18} />}
-              label="Tasks completed"
-              value={String(
-                projects.reduce(
-                  (total, project) =>
-                    total + (Number(project.tasksCompleted) || 0),
-                  0
-                )
-              )}
-              change="From project records"
-              trend="neutral"
-              tint="orange"
-            />
-          </section>
-
-          {/* ========================================= */}
-          {/* PROJECTS AND QUICK START */}
-          {/* ========================================= */}
-
+          <StatsGrid projects={projects} />
+          
           <div className="section-grid">
             {/* Recent Projects */}
 
-            <section className="panel projects-panel">
-              <div className="panel-heading">
-                <div>
-                  <h2>Recent projects</h2>
-                  <p>
-                    Keep track of what your team is building.
-                  </p>
-                </div>
-
-                <button
-                  className="text-btn"
-                  onClick={() => setActive("My Projects")}
-                >
-                  View all
-                  <ChevronRight size={15} />
-                </button>
-              </div>
-
-              {/* Project List */}
-
-              <div className="project-list">
-                {filteredProjects.length ? (
-                  filteredProjects.map((project) => (
-                    <article
-                      className="project-card"
-                      key={project.id || project.name}
-                    >
-                      <div className={`project-icon ${project.color}`}>
-                        <Code2 size={19} />
-                      </div>
-
-                      <div className="project-main">
-                        <div className="project-title-row">
-                          <h3>{project.name}</h3>
-
-                          <span
-                            className={`status status-${project.status
-                              .toLowerCase()
-                              .replace(" ", "-")}`}
-                          >
-                            {project.status}
-                          </span>
-                        </div>
-
-                        <p>{project.description}</p>
-
-                        <div className="progress-meta">
-                          <span>Progress</span>
-                          <strong>{project.progress}%</strong>
-                        </div>
-
-                        <div className="progress-track">
-                          <span
-                            style={{
-                              width: `${project.progress}%`,
-                            }}
-                          />
-                        </div>
-                      </div>
-
-                      <div className="project-side">
-                        <div className="avatar-stack">
-                          {(project.members || []).map((member, index) => (
-                            <Avatar
-                              key={member}
-                              label={member}
-                              color={
-                                ["violet", "cyan", "orange"][index % 3]
-                              }
-                              small
-                            />
-                          ))}
-                        </div>
-
-                        <span>
-                          <Clock3 size={13} />
-
-                          {project.updatedAt
-                            ? new Date(
-                                project.updatedAt
-                              ).toLocaleDateString()
-                            : "Recently created"}
-                        </span>
-
-                        <button
-                          className="icon-btn more-project"
-                          onClick={() =>
-                            notify(`${project.name} options`)
-                          }
-                          aria-label="Project options"
-                        >
-                          <MoreHorizontal size={18} />
-                        </button>
-                      </div>
-                    </article>
-                  ))
-                ) : (
-                  <div className="empty-state">
-                    {projects.length ? (
-                      `No projects match “${query}”.`
-                    ) : (
-                      <>
-                        No projects yet. Create your first project to get
-                        started.
-
-                        <button
-                          className="text-btn"
-                          onClick={() => setShowCreate(true)}
-                        >
-                          Create project
-                          <ChevronRight size={15} />
-                        </button>
-                      </>
-                    )}
-                  </div>
-                )}
-              </div>
-            </section>
+            <RecentProjects
+              filteredProjects={filteredProjects}
+              projects={projects}
+              query={query}
+              onSetActive={setActive}
+              onNotify={notify}
+              onCreateProject={() => setShowCreate(true)}
+            />
 
             {/* Quick Start */}
 
-            <section className="panel quick-panel">
-              <div className="panel-heading">
-                <div>
-                  <h2>Quick start</h2>
-                  <p>Jump back into the flow.</p>
-                </div>
-
-                <Sparkles size={18} className="sparkle" />
-              </div>
-
-              {/* Create New Project */}
-
-              <button
-                className="quick-action"
-                onClick={() => setShowCreate(true)}
-              >
-                <span className="quick-icon purple-bg">
-                  <Plus size={18} />
-                </span>
-
-                <span>
-                  <strong>Start a new project</strong>
-                  <small>Set up a fresh workspace</small>
-                </span>
-
-                <ChevronRight size={17} />
-              </button>
-
-              {/* Open Code Editor */}
-
-              <button
-                type="button"
-                className="quick-action"
-                onClick={() => navigate("/editor")}
-              >
-                <span className="quick-icon blue-bg">
-                  <Code2 size={18} />
-                </span>
-
-                <span>
-                  <strong>Open code editor</strong>
-                  <small>Continue where you left off</small>
-                </span>
-
-                <ChevronRight size={17} />
-              </button>
-
-              {/* Invite Teammates */}
-
-              <button
-                className="quick-action"
-                onClick={() =>
-                  notify("Invite link copied (demo).")
-                }
-              >
-                <span className="quick-icon green-bg">
-                  <Users size={18} />
-                </span>
-
-                <span>
-                  <strong>Invite teammates</strong>
-                  <small>Build something together</small>
-                </span>
-
-                <ChevronRight size={17} />
-              </button>
-
-              {/* Upgrade Card */}
-
-              <div className="upgrade-card">
-                <div className="upgrade-glow">
-                  <Sparkles size={17} />
-                </div>
-
-                <strong>Make room for big ideas.</strong>
-
-                <p>
-                  Unlock more projects and advanced collaboration tools.
-                </p>
-
-                <button
-                  onClick={() => notify("Plan options coming soon.")}
-                >
-                  Explore plans
-                  <ArrowUpRight size={14} />
-                </button>
-              </div>
-            </section>
+            <QuickStart
+              onCreateProject={() => setShowCreate(true)}
+              onOpenEditor={() => navigate("/editor")}
+              onNotify={notify}
+            />
           </div>
 
-          {/* ========================================= */}
-          {/* TEAM ACTIVITY */}
-          {/* ========================================= */}
-
-          <section className="panel activity-panel">
-            <div className="panel-heading">
-              <div>
-                <h2>Team activity</h2>
-                <p>Latest updates from your workspace.</p>
-              </div>
-
-              <button
-                className="text-btn"
-                onClick={() => setActive("Activity")}
-              >
-                See all activity
-                <ChevronRight size={15} />
-              </button>
-            </div>
-
-            <div className="activity-list">
-              {activities.length ? (
-                activities.map((item, index) => (
-                  <div
-                    className="activity-item"
-                    key={item.id || index}
-                  >
-                    <Avatar
-                      label={
-                        item.initials || getInitials(item.name)
-                      }
-                      color={item.color || "violet"}
-                    />
-
-                    <div className="activity-copy">
-                      <p>
-                        <strong>{item.name}</strong> {item.action}{" "}
-                        <b>{item.target}</b>
-                      </p>
-
-                      <span>
-                        {item.time ||
-                          (item.createdAt
-                            ? new Date(
-                                item.createdAt
-                              ).toLocaleString()
-                            : "")}
-                      </span>
-                    </div>
-                  </div>
-                ))
-              ) : (
-                <div className="empty-state">
-                  No activity yet. Your workspace updates will appear
-                  here.
-                </div>
-              )}
-            </div>
-          </section>
+          <TeamActivity
+            activities={activities}
+            onSetActive={setActive}
+            getInitials={getInitials}
+          />
 
           {/* ========================================= */}
           {/* FOOTER */}
@@ -945,47 +613,6 @@ function App() {
         </div>
       )}
     </div>
-  );
-}
-
-// =====================================================
-// REUSABLE STATISTICS CARD COMPONENT
-// =====================================================
-
-function StatCard({
-  icon,
-  label,
-  value,
-  change,
-  trend,
-  tint,
-}) {
-  return (
-    <article className="stat-card">
-      <div className="stat-top">
-        <span className={`stat-icon ${tint}`}>
-          {icon}
-        </span>
-
-        <button
-          className="icon-btn stat-more"
-          aria-label={`${label} options`}
-        >
-          <MoreHorizontal size={18} />
-        </button>
-      </div>
-
-      <div className="stat-value">{value}</div>
-
-      <div className="stat-bottom">
-        <span>{label}</span>
-
-        <small className={trend === "up" ? "positive" : ""}>
-          {trend === "up" && <ArrowUpRight size={13} />}
-          {change}
-        </small>
-      </div>
-    </article>
   );
 }
 
